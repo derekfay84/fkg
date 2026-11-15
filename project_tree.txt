@@ -6,12 +6,29 @@
 │   └── extract.py
 ├── core
 │   ├── __init__.py
+│   ├── aggregate
+│   │   ├── __init__.py
+│   │   └── candidates.py
+│   ├── canonicalize
+│   │   ├── __init__.py
+│   │   ├── blocking.py
+│   │   ├── cache.py
+│   │   ├── judge.py
+│   │   ├── merge.py
+│   │   ├── rules.py
+│   │   ├── run.py
+│   │   └── specificity.py
 │   ├── domains
 │   │   ├── __init__.py
 │   │   └── registry.py
+│   ├── eval
+│   │   ├── __init__.py
+│   │   ├── overlap.py
+│   │   └── term_recall.py
 │   ├── federation
 │   │   ├── __init__.py
 │   │   └── visibility.py
+│   ├── pipeline.py
 │   ├── schema
 │   │   ├── __init__.py
 │   │   ├── domain.py
@@ -72,6 +89,8 @@
 │   │       └── modules
 │   │           └── m00001
 │   │               └── index.cnxml
+│   ├── test_aggregate.py
+│   ├── test_canonicalize.py
 │   ├── test_domains.py
 │   ├── test_extract.py
 │   ├── test_schema.py
@@ -86,4 +105,4 @@
         ├── crossencoder.py
         └── protocol.py
 
-31 directories, 55 files
+34 directories, 71 files

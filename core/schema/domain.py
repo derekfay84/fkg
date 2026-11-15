@@ -43,6 +43,16 @@ class CanonicalizationPolicy(BaseModel):
         description="Look up ancestors' published concepts before minting new "
         "ones (lexical scoping).",
     )
+    min_seg_freq: Optional[int] = Field(
+        default=None, ge=1,
+        description="Candidates must occur in at least this many segments "
+        "(unless supported by a reference term).",
+    )
+    min_specificity: Optional[float] = Field(
+        default=None,
+        description="Minimum log-odds z-score against out-of-subtree domains; "
+        "filters generic words like 'example' or 'number'.",
+    )
 
 
 class Visibility(str, Enum):

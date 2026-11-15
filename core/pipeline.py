@@ -143,15 +143,42 @@ def main(argv: Optional[List[str]] = None) -> None:
     b.add_argument("--model", help="spaCy package to load (default: NLPModelSpec())")
     b.add_argument("--limit", type=int, help="segments per domain, for quick runs")
     b.add_argument("--domains-dir", default=str(REPO_ROOT / "domains"))
+    c = sub.add_parser("canonicalize", help="candidates -> concepts + edges (needs build)")
+    c.add_argument("domains", nargs="*", help="domain ids (default: all built)")
+    c.add_argument("--judge", default="rules", choices=["rules", "anthropic", "ollama"])
+    c.add_argument("--llm-model", help="model id for the LLM judge (default: policy.llm_model)")
+    c.add_argument("--embed", help="bi-encoder model name for embedding blocking (optional)")
+    c.add_argument("--max-llm", type=int, help="cap on new LLM questions per domain")
+    c.add_argument("--domains-dir", default=str(REPO_ROOT / "domains"))
     args = ap.parse_args(argv)
 
     registry = DomainRegistry.from_directory(args.domains_dir)
+    if args.cmd == "canonicalize":
+        return _canonicalize(registry, args)
     extractor = GetConceptCandidates(nlp=_load_nlp(args.model))
     for did in target_domains(registry, args.domains):
         m = build_domain(registry, did, extractor, limit=args.limit)
         print(f"{did:48} segs={m['segments']:5} mentions={m['mentions']:7} "
               f"kept={m['candidates_kept']:6}/{m['candidates']:<6} recall={m['term_recall']:.1%} "
               f"{m['seconds']}s", flush=True)
+
+
+def _canonicalize(registry: DomainRegistry, args) -> None:
+    from core.canonicalize import canonicalize_domain, make_judge
+
+    built = {d.id: read_candidates(d.id) for d in registry.leaves()
+             if (domain_dir(d.id) / "candidates.jsonl").exists()}
+    targets = [d for d in target_domains(registry, args.domains) if d in built]
+    encoder = None
+    if args.embed:
+        from transformer_models.scoring.biencoder import GetBiencoderScores
+        encoder = GetBiencoderScores(model_name=args.embed)
+    for did in targets:
+        policy = registry.effective_policy(did)
+        judge = make_judge(args.judge, args.llm_model or policy.llm_model, policy.prompt_version or "v0")
+        s = canonicalize_domain(registry, did, built, judge=judge, encoder=encoder, max_llm=args.max_llm)
+        print(f"{did:48} pool={s['pool']:6} concepts={s['concepts']:6} merged={s['merged_concepts']:5} "
+              f"edges={s['edges']} generic_dropped={s['filtered_generic']} {s['seconds']}s", flush=True)
 
 
 if __name__ == "__main__":

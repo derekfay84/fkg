@@ -83,6 +83,9 @@ class Concept(BaseModel):
     status: ConceptStatus = ConceptStatus.CANDIDATE
     lemma_keys: List[str] = Field(default_factory=list)
     mention_ids: List[str] = Field(default_factory=list)
+    attributes: Dict[str, Any] = Field(
+        default_factory=dict, description="Evidence and statistics: freq, specificity, ..."
+    )
     provenance: Provenance
 
     @model_validator(mode="after")

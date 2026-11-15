@@ -55,17 +55,35 @@ tests/
 
 ## Pipeline (per domain)
 
-1. **Sources -> Segments** — `core.sources.load_segments(domain)` reads `domain.yaml` sources.
-   OpenStax segments carry the author-tagged `<term>` spans as a reference set.
-2. **Segments -> Mentions** — `GetConceptCandidates.extract_mentions`. Spans, lemma keys,
-   extractor agreement. No filtering.
-3. **Mentions -> local candidates** — group by lemma key; apply
-   `min_extractor_agreement`; drop subsumed singles.
-4. **Canonicalize** — block candidates (lemma, string similarity, embedding kNN) against
-   the domain's own concepts and ancestors' published ones; LLM decides
-   same / broader / narrower / related / distinct; cache every decision.
-5. **Publish** — concepts with a status in `contract.publish_statuses` become visible
-   per `contract.visibility`.
+```bash
+python -m core.pipeline build [domain ...]          # sources -> segments -> mentions -> candidates
+python -m core.pipeline canonicalize [domain ...]   # candidates -> concepts + edges
+    --judge rules|anthropic|ollama  --llm-model ID  --embed BIENCODER  --max-llm N
+```
+
+Outputs go to `data/build/<domain-id>/` (gitignored).
+
+1. **Sources -> Segments** — `core.sources.load_segments(domain)`. OpenStax segments are
+   paragraphs (preface/appendices and exercises off by default) and carry the
+   author-tagged `<term>` spans as a reference set.
+2. **Segments -> Mentions** — nine deterministic extractors (`concepts/extract.py`);
+   hyphenated compounds are merged first. Recall of tagged terms: ~93%.
+3. **Mentions -> Candidates** — `core.aggregate`: group by lemma key; evidence (freq,
+   segment/unit freq, standalone freq, extractor agreement, term support); drop with
+   reasons (`agreement<k`, `only-nested`, `no-alpha`).
+4. **Candidates -> Concepts** — `core.canonicalize`:
+   - *filter*: `min_seg_freq`, and **specificity** — weighted log-odds z (Monroe et al.
+     2008) against each other subject; generic only if not characteristic relative to
+     *any* of them, so homonyms ('cell' in chemistry) survive;
+   - *propose*: orthographic / shared-surface / inversion / abbreviation (`same`),
+     head-noun (`broader`), embedding neighbours (`same?`, optional);
+   - *decide*: rule decisions for deterministic `same`; the configured judge for
+     hypotheses (LLM backends: Anthropic, Ollama); every decision in an append-only
+     cache keyed by domain, pair, hypothesis, judge and prompt version;
+   - *merge*: union-find over `same` -> `Concept` (label, aliases, lemma keys,
+     attributes); `broader`/`related` -> SKOS `Edge`s with the decision id as provenance.
+5. **Publish** (next) — concepts with a status in `contract.publish_statuses` become
+   visible per `contract.visibility`.
 
 ## Federation (across domains)
 
@@ -77,7 +95,8 @@ tests/
 
 ## Open questions
 
-- Which LLM, and local (Ollama) vs hosted.
+- Which LLM judge (Anthropic vs local Ollama) and model; prompt `v0` is in
+  `core/canonicalize/judge.py`.
 - Storage beyond files + networkx.
 - Chapter-level domains under each book: declared by hand or generated from the
   collection structure.

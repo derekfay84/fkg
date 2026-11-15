@@ -11,5 +11,7 @@ policy:
   prompt_version: v0
   min_extractor_agreement: 1
   reuse_ancestor_concepts: true
+  min_seg_freq: 2
+  min_specificity: 1.96
 contract:
   visibility: public

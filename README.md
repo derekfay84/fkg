@@ -37,6 +37,15 @@ segs = list(load_segments(reg.get("openstax/biology/biology-2e")))
 ex.extract_mentions(segs[:10])
 ```
 
+## Build
+
+```bash
+python -m core.pipeline build --model en_core_web_md      # all seven books, ~4 min
+python -m core.pipeline canonicalize                       # deterministic judge, seconds
+python -m core.pipeline canonicalize openstax/chemistry \
+    --judge ollama --llm-model llama3.1 --max-llm 200      # LLM judge for hypotheses
+```
+
 ## Tests
 
 ```bash
