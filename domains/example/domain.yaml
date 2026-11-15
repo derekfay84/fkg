@@ -1,0 +1,15 @@
+# Root of the ownership tree. Every domain below inherits this policy
+# unless it overrides a field.
+kind: organization
+label: Example Organization
+owner: fkg-maintainers
+description: >
+  Placeholder root domain for an organization's content. Concepts are the
+  subject-matter ideas, terms, and entities the content is about.
+policy:
+  llm_model: null            # not chosen yet
+  prompt_version: v0
+  min_extractor_agreement: 1
+  reuse_ancestor_concepts: true
+contract:
+  visibility: public

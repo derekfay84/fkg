@@ -1,0 +1,62 @@
+.
+├── .gitignore
+├── README.md
+├── concepts
+│   ├── __init__.py
+│   └── extract.py
+├── core
+│   ├── __init__.py
+│   ├── domains
+│   │   ├── __init__.py
+│   │   └── registry.py
+│   ├── federation
+│   │   ├── __init__.py
+│   │   └── visibility.py
+│   └── schema
+│       ├── __init__.py
+│       ├── domain.py
+│       ├── ids.py
+│       ├── provenance.py
+│       └── records.py
+├── docs
+│   └── ARCHITECTURE.md
+├── domains
+│   └── example
+│       ├── biology
+│       │   ├── bio-majors
+│       │   │   └── domain.yaml
+│       │   ├── bio-nonmajors
+│       │   │   └── domain.yaml
+│       │   └── domain.yaml
+│       └── domain.yaml
+├── download_biencoder_crossencoder_models.sh
+├── download_spacy_models.sh
+├── nlp
+│   ├── __init__.py
+│   ├── manager.py
+│   └── spec.py
+├── notebooks
+│   └── __init__.py
+├── process_text
+│   ├── __init__.py
+│   ├── get_max_text_length.py
+│   ├── preprocess.py
+│   └── validate.py
+├── project_tree.txt
+├── pytest.ini
+├── requirements.txt
+├── tests
+│   ├── test_domains.py
+│   ├── test_extract.py
+│   └── test_schema.py
+└── transformer_models
+    ├── __init__.py
+    ├── manager.py
+    ├── registry.py
+    └── scoring
+        ├── __init__.py
+        ├── biencoder.py
+        ├── crossencoder.py
+        └── protocol.py
+
+17 directories, 42 files

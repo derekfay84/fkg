@@ -1,0 +1,19 @@
+kind: subdiscipline
+label: Biology for Majors
+owner: fkg-maintainers
+description: >
+  Biology for science majors: mechanistic depth, molecular and quantitative
+  framing.
+sources:
+  - id: texts
+    kind: csv
+    uri: ${FKG_DATA_ROOT}/bio-majors.csv
+    options:
+      text_column: text
+memberships:
+  - {group: audience/majors, kind: audience}
+  - {group: market/us-higher-ed, kind: market}
+policy:
+  min_extractor_agreement: 2
+contract:
+  visibility: siblings

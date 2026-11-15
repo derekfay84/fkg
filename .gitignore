@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Built per-domain graph artifacts
+domains/**/graph/
+
+# macOS
+.DS_Store
