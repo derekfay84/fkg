@@ -1,0 +1,15 @@
+kind: book
+label: Chemistry 2e
+owner: fkg-maintainers
+description: >
+  Two-semester general chemistry in the traditional topic order.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-chemistry-bundle
+    options:
+      collection: chemistry-2e
+memberships:
+  - {group: audience/undergraduate-majors, kind: audience}
+contract:
+  visibility: siblings

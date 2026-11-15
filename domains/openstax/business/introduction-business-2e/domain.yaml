@@ -1,0 +1,15 @@
+kind: book
+label: Introduction to Business 2e
+owner: fkg-maintainers
+description: >
+  Survey of business functions for introductory undergraduates.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-introduction-business
+    options:
+      collection: introduction-business-2e
+memberships:
+  - {group: audience/undergraduate, kind: audience}
+contract:
+  visibility: siblings

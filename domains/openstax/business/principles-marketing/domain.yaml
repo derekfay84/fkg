@@ -1,0 +1,15 @@
+kind: book
+label: Principles of Marketing
+owner: fkg-maintainers
+description: >
+  Introductory marketing: strategy, consumers, and the marketing mix.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-principles-marketing
+    options:
+      collection: principles-marketing
+memberships:
+  - {group: audience/undergraduate, kind: audience}
+contract:
+  visibility: siblings

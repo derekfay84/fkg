@@ -12,20 +12,37 @@
 │   ├── federation
 │   │   ├── __init__.py
 │   │   └── visibility.py
-│   └── schema
+│   ├── schema
+│   │   ├── __init__.py
+│   │   ├── domain.py
+│   │   ├── ids.py
+│   │   ├── provenance.py
+│   │   └── records.py
+│   └── sources
 │       ├── __init__.py
-│       ├── domain.py
-│       ├── ids.py
-│       ├── provenance.py
-│       └── records.py
+│       └── openstax.py
 ├── docs
 │   └── ARCHITECTURE.md
 ├── domains
-│   └── example
+│   └── openstax
 │       ├── biology
-│       │   ├── bio-majors
+│       │   ├── biology-2e
 │       │   │   └── domain.yaml
-│       │   ├── bio-nonmajors
+│       │   ├── biology-ap-courses
+│       │   │   └── domain.yaml
+│       │   ├── concepts-biology
+│       │   │   └── domain.yaml
+│       │   └── domain.yaml
+│       ├── business
+│       │   ├── domain.yaml
+│       │   ├── introduction-business-2e
+│       │   │   └── domain.yaml
+│       │   └── principles-marketing
+│       │       └── domain.yaml
+│       ├── chemistry
+│       │   ├── chemistry-2e
+│       │   │   └── domain.yaml
+│       │   ├── chemistry-atoms-first-2e
 │       │   │   └── domain.yaml
 │       │   └── domain.yaml
 │       └── domain.yaml
@@ -45,10 +62,20 @@
 ├── project_tree.txt
 ├── pytest.ini
 ├── requirements.txt
+├── scripts
+│   └── fetch_openstax.sh
 ├── tests
+│   ├── fixtures
+│   │   └── osbooks-mini
+│   │       ├── collections
+│   │       │   └── mini-book.collection.xml
+│   │       └── modules
+│   │           └── m00001
+│   │               └── index.cnxml
 │   ├── test_domains.py
 │   ├── test_extract.py
-│   └── test_schema.py
+│   ├── test_schema.py
+│   └── test_sources.py
 └── transformer_models
     ├── __init__.py
     ├── manager.py
@@ -59,4 +86,4 @@
         ├── crossencoder.py
         └── protocol.py
 
-17 directories, 42 files
+31 directories, 55 files

@@ -1,0 +1,9 @@
+kind: subject
+label: Business
+owner: fkg-maintainers
+description: >
+  Introductory business. Terms carry their business sense ("capital" is financial capital, "market" is a set of buyers and sellers).
+memberships:
+  - {group: area/business, kind: area}
+contract:
+  visibility: siblings

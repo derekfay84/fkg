@@ -1,0 +1,17 @@
+<col:collection xmlns="http://cnx.rice.edu/collxml" xmlns:md="http://cnx.rice.edu/mdml" xmlns:col="http://cnx.rice.edu/collxml">
+  <metadata xmlns:md="http://cnx.rice.edu/mdml">
+    <md:title>Mini Book</md:title>
+    <md:license url="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</md:license>
+    <md:uuid>00000000-0000-0000-0000-000000000001</md:uuid>
+    <md:slug>mini-book</md:slug>
+  </metadata>
+  <col:content>
+    <col:subcollection>
+      <md:title>The Chemistry of Life</md:title>
+      <col:content>
+        <col:module document="m00001"/>
+        <col:module document="m99999"/>
+      </col:content>
+    </col:subcollection>
+  </col:content>
+</col:collection>

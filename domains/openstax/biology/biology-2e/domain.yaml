@@ -1,0 +1,17 @@
+kind: book
+label: Biology 2e
+owner: fkg-maintainers
+description: >
+  Two-semester biology for science majors: mechanistic, molecular depth.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-biology-bundle
+    options:
+      collection: biology-2e
+memberships:
+  - {group: audience/undergraduate-majors, kind: audience}
+contract:
+  visibility: siblings
+policy:
+  min_extractor_agreement: 2

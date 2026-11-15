@@ -6,23 +6,35 @@ an LLM, and linked across domains through published contracts and crosswalk edge
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the model and the decisions
 behind it.
 
+## Data
+
+The example domains are seven OpenStax books (biology, chemistry, business).
+Fetch their CNXML sources (no images, ~40 MB) into `data/`, which is not committed:
+
+```bash
+scripts/fetch_openstax.sh
+```
+
+OpenStax content is CC BY-NC-SA 4.0 for these books; attribution is carried in each
+segment's `metadata.license`.
+
 ## Quick look
 
 ```python
 from core.domains import DomainRegistry
 reg = DomainRegistry.from_directory("domains")
 print(reg.tree())
-reg.effective_policy("example/biology/bio-majors")
+reg.effective_policy("openstax/biology/biology-2e")
 ```
 
 ```python
 from nlp import NLPModelSpec, NLPModelManager
 from concepts.extract import GetConceptCandidates
-from core.schema import Segment
 
 ex = GetConceptCandidates(nlp=NLPModelManager.get(NLPModelSpec()))
-seg = Segment.make("example/biology/bio-majors", "demo", "Describe the charge of ions.")
-ex.extract_mentions([seg])[0]
+from core.sources import load_segments
+segs = list(load_segments(reg.get("openstax/biology/biology-2e")))
+ex.extract_mentions(segs[:10])
 ```
 
 ## Tests

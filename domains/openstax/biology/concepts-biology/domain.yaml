@@ -1,0 +1,15 @@
+kind: book
+label: Concepts of Biology
+owner: fkg-maintainers
+description: >
+  One-semester biology for non-majors: conceptual, applied framing.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-biology-bundle
+    options:
+      collection: concepts-biology
+memberships:
+  - {group: audience/undergraduate-nonmajors, kind: audience}
+contract:
+  visibility: siblings

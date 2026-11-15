@@ -1,11 +1,11 @@
 # Root of the ownership tree. Every domain below inherits this policy
 # unless it overrides a field.
 kind: organization
-label: Example Organization
+label: OpenStax
 owner: fkg-maintainers
 description: >
-  Placeholder root domain for an organization's content. Concepts are the
-  subject-matter ideas, terms, and entities the content is about.
+  Open textbooks from OpenStax (Rice University). Concepts are the
+  subject-matter ideas, terms, and entities the books teach.
 policy:
   llm_model: null            # not chosen yet
   prompt_version: v0

@@ -1,0 +1,15 @@
+kind: book
+label: "Chemistry: Atoms First 2e"
+owner: fkg-maintainers
+description: >
+  Two-semester general chemistry, atomic structure first.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-chemistry-bundle
+    options:
+      collection: chemistry-atoms-first-2e
+memberships:
+  - {group: audience/undergraduate-majors, kind: audience}
+contract:
+  visibility: siblings

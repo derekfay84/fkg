@@ -7,8 +7,12 @@ from core.federation import can_see, visible_owners
 from core.schema import Contract, Domain, Visibility
 
 ROOT = Path(__file__).resolve().parents[1] / "domains"
-MAJ = "example/biology/bio-majors"
-NON = "example/biology/bio-nonmajors"
+BIO = "openstax/biology"
+BIO2E = f"{BIO}/biology-2e"
+AP = f"{BIO}/biology-ap-courses"
+CONCEPTS = f"{BIO}/concepts-biology"
+CHEM2E = "openstax/chemistry/chemistry-2e"
+MKT = "openstax/business/principles-marketing"
 
 
 @pytest.fixture(scope="module")
@@ -16,25 +20,36 @@ def reg():
     return DomainRegistry.from_directory(ROOT)
 
 
-def test_loads_example_tree(reg):
-    assert {d.id for d in reg} == {"example", "example/biology", MAJ, NON}
-    assert [d.id for d in reg.children("example/biology")] == [MAJ, NON]
-    assert [d.id for d in reg.scope_chain(MAJ)] == [MAJ, "example/biology", "example"]
-    assert [d.id for d in reg.siblings(MAJ)] == [NON]
-    assert {d.id for d in reg.leaves()} == {MAJ, NON}
+def test_loads_openstax_tree(reg):
+    assert len(reg) == 11
+    assert [d.id for d in reg.children("openstax")] == [
+        "openstax/biology", "openstax/business", "openstax/chemistry",
+    ]
+    assert [d.id for d in reg.children(BIO)] == [BIO2E, AP, CONCEPTS]
+    assert [d.id for d in reg.scope_chain(BIO2E)] == [BIO2E, BIO, "openstax"]
+    assert len(reg.leaves()) == 7
+    assert all(d.kind == "book" and d.sources for d in reg.leaves())
 
 
 def test_policy_inheritance(reg):
-    maj, non = reg.effective_policy(MAJ), reg.effective_policy(NON)
-    assert maj.min_extractor_agreement == 2          # overridden
-    assert non.min_extractor_agreement == 1          # inherited from root
-    assert maj.prompt_version == non.prompt_version == "v0"
-    assert [i for i, _ in reg.context_chain(MAJ)] == ["example", "example/biology", MAJ]
+    assert reg.effective_policy(BIO2E).min_extractor_agreement == 2   # overridden
+    assert reg.effective_policy(AP).min_extractor_agreement == 1      # inherited from root
+    assert reg.effective_policy(MKT).prompt_version == "v0"
+    assert [i for i, _ in reg.context_chain(BIO2E)] == ["openstax", BIO, BIO2E]
 
 
 def test_memberships_cross_the_tree(reg):
-    assert [d.id for d in reg.members_of("market/us-higher-ed")] == [MAJ, NON]
-    assert [d.id for d in reg.members_of("audience/majors")] == [MAJ]
+    assert [d.id for d in reg.members_of("area/natural-sciences")] == [BIO, "openstax/chemistry"]
+    assert set(d.id for d in reg.members_of("audience/undergraduate-majors")) == {
+        BIO2E, CHEM2E, "openstax/chemistry/chemistry-atoms-first-2e",
+    }
+
+
+def test_visibility_on_real_tree(reg):
+    assert can_see(reg, AP, BIO2E)         # sibling books
+    assert can_see(reg, BIO2E, BIO)        # book sees its subject
+    assert not can_see(reg, CHEM2E, BIO2E) # different subject, sibling-scoped contract
+    assert can_see(reg, CHEM2E, BIO)       # subjects are siblings of each other
 
 
 def test_missing_parent_is_rejected():

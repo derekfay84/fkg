@@ -1,0 +1,15 @@
+kind: book
+label: Biology for AP Courses
+owner: fkg-maintainers
+description: >
+  College-level biology for high-school AP students.
+sources:
+  - id: openstax
+    kind: openstax-cnxml
+    uri: ${FKG_DATA_ROOT}/raw/openstax/osbooks-biology-bundle
+    options:
+      collection: biology-ap-courses
+memberships:
+  - {group: audience/ap, kind: audience}
+contract:
+  visibility: siblings

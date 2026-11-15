@@ -39,7 +39,10 @@ core/
   schema/       ids, provenance, Domain/Contract/Policy, Segment/Mention/Concept/Edge
   domains/      DomainRegistry: load domains/**/domain.yaml, tree, inheritance, memberships
   federation/   visibility (contracts); next: marketplace, crosswalk, views
+  sources/      adapters: openstax-cnxml (paragraph segments + <term> spans), csv
 domains/        one folder per domain; folder path == domain id
+                (openstax/{biology,chemistry,business}/<book>)
+scripts/        fetch_openstax.sh -> data/raw/openstax (not committed)
 concepts/       spaCy extractors -> legacy dicts and core.schema.Mention
 nlp/           spaCy model spec + cached loading
 process_text/  text cleanup
@@ -52,7 +55,8 @@ tests/
 
 ## Pipeline (per domain)
 
-1. **Sources -> Segments** — adapters read `domain.yaml` sources (e.g. CSV + filter).
+1. **Sources -> Segments** — `core.sources.load_segments(domain)` reads `domain.yaml` sources.
+   OpenStax segments carry the author-tagged `<term>` spans as a reference set.
 2. **Segments -> Mentions** — `GetConceptCandidates.extract_mentions`. Spans, lemma keys,
    extractor agreement. No filtering.
 3. **Mentions -> local candidates** — group by lemma key; apply
@@ -75,5 +79,7 @@ tests/
 
 - Which LLM, and local (Ollama) vs hosted.
 - Storage beyond files + networkx.
-- Whether book-level domains under `bio-majors` / `bio-nonmajors` are declared by
-  hand or generated from source metadata.
+- Chapter-level domains under each book: declared by hand or generated from the
+  collection structure.
+- Shared modules: the two chemistry books reuse most modules, so identical text
+  appears in two domains. Mapping those concepts is a good first crosswalk test.

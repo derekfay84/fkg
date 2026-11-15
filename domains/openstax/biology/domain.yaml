@@ -1,0 +1,9 @@
+kind: subject
+label: Biology
+owner: fkg-maintainers
+description: >
+  Introductory biology. Terms carry their biological sense ("cell" is a biological cell, "expression" is gene expression).
+memberships:
+  - {group: area/natural-sciences, kind: area}
+contract:
+  visibility: siblings

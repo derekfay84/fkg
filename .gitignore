@@ -222,3 +222,6 @@ domains/**/graph/
 
 # macOS
 .DS_Store
+
+# Fetched source content (licensed separately; see scripts/fetch_openstax.sh)
+data/

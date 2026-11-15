@@ -1,0 +1,19 @@
+<document xmlns="http://cnx.rice.edu/cnxml">
+<title>Atoms and Water</title>
+<metadata xmlns:md="http://cnx.rice.edu/mdml">
+  <md:uuid>00000000-0000-0000-0000-0000000000aa</md:uuid>
+  <md:abstract>Skip me.</md:abstract>
+</metadata>
+<content>
+  <section id="s1"><title>Matter</title>
+  <para id="p1">All matter is made of
+     <term id="t1">elements</term>, and water is H<sub>2</sub>O.<footnote id="f1">ignored</footnote>
+  </para>
+  <para id="p2">  </para>
+  </section>
+  <exercise id="e1"><problem id="pr1"><para id="p3">Which <term>element</term> is most abundant?</para></problem></exercise>
+</content>
+<glossary>
+  <definition id="g1"><term>element</term><meaning>a substance that cannot be broken down chemically</meaning></definition>
+</glossary>
+</document>

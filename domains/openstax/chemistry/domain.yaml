@@ -1,0 +1,9 @@
+kind: subject
+label: Chemistry
+owner: fkg-maintainers
+description: >
+  General chemistry. Terms carry their chemical sense ("solution" is a homogeneous mixture, "bond" is a chemical bond).
+memberships:
+  - {group: area/natural-sciences, kind: area}
+contract:
+  visibility: siblings
