@@ -29,7 +29,8 @@ def test_legacy_shape_matches_type(ex):
     out = ex.extract([TEXT, "", None])[0]
     assert set(out) == {
         "text", "noun_noun", "adj_noun", "coord_adj_noun", "single_nouns",
-        "rake", "prep_nouns", "concepts_raw", "concepts_lemmas",
+        "rake", "prep_nouns", "entities", "propn_seq", "pred_adj",
+        "concepts_raw", "concepts_lemmas",
     }
     assert all(l == l.lower() for l in out["concepts_lemmas"])
     empty = ex.extract([TEXT, "", None])[1]
@@ -56,3 +57,26 @@ def test_lemma_uses_the_candidates_own_tokens(ex):
     seg = Segment.make("example", "t", "Cells divide.")
     lemmas = {m.surface: m.lemma for m in ex.extract_mentions([seg])[0]}
     assert lemmas.get("Cells") == "cell"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("An acid-base reaction transfers a proton.", "acid-base reaction"),
+    ("Henry\u2019s law relates gas solubility to pressure.", "Henry\u2019s law"),
+    ("The American Marketing Association defines marketing broadly.", "American Marketing Association"),
+    ("Ionizing radiation damages tissue.", "Ionizing radiation"),
+    ("Silver chloride is insoluble.", "insoluble"),
+    ("We state the second law of thermodynamics.", "second law of thermodynamics"),
+    ("The half-life of carbon-14 is long.", "half-life"),
+])
+def test_recall_patterns(ex, text, expected):
+    seg = Segment.make("example", "t", text)
+    surfaces = {m.surface for m in ex.extract_mentions([seg])[0]}
+    assert expected in surfaces, sorted(surfaces)
+
+
+def test_merged_hyphen_spans_index_the_original_text(ex):
+    text = "Use the factor-label method for wave-particle duality."
+    seg = Segment.make("example", "t", text)
+    for m in ex.extract_mentions([seg])[0]:
+        if m.form == "contiguous":
+            assert text[m.start_char:m.end_char] == m.surface

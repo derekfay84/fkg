@@ -25,10 +25,39 @@ from core.schema.ids import stable_id
 
 __all__ = ["GetConceptCandidates", "ConceptCandidates", "EXTRACTOR_VERSION"]
 
-EXTRACTOR_VERSION = "concepts.extract/0.2.0"
+EXTRACTOR_VERSION = "concepts.extract/0.3.0"
 
 # Extractor names, in the order their outputs are unioned.
-EXTRACTORS = ("noun_noun", "adj_noun", "coord_adj_noun", "single_nouns", "rake", "prep_nouns")
+EXTRACTORS = (
+    "noun_noun", "adj_noun", "coord_adj_noun", "single_nouns", "rake", "prep_nouns",
+    "entities", "propn_seq", "pred_adj",
+)
+
+EXTRACTOR_NOTES = {
+    "noun_noun":      "adjacent NOUN NOUN",
+    "adj_noun":       "ADJ (or participle amod) + NOUN",
+    "coord_adj_noun": "ADJ and ADJ NOUN -> each ADJ NOUN",
+    "single_nouns":   "single NOUN/PROPN",
+    "rake":           "stopword/POS-bounded chunks",
+    "prep_nouns":     "NOUN of NOUN chains (+ inverted, + leading modifiers)",
+    "entities":       "spaCy named entities (ORG, PRODUCT, LAW, PERSON, ...)",
+    "propn_seq":      "runs of 2+ proper nouns (with of/&/for/in connectors)",
+    "pred_adj":       "predicative adjectives ('X is soluble')",
+}
+
+HYPHENS = {"-", "\u2013", "\u2011"}
+POSSESSIVE_TEXT = {"'s", "\u2019s"}
+ENTITY_LABELS = {"ORG", "PRODUCT", "LAW", "EVENT", "WORK_OF_ART", "FAC", "PERSON", "NORP"}
+PROPN_CONNECTORS = {"of", "&", "for", "in"}
+
+
+def _is_possessive(tok: Token) -> bool:
+    return tok.tag_ == "POS" or tok.text in POSSESSIVE_TEXT
+
+
+def _is_modifier(tok: Token) -> bool:
+    """Adjective, or a participle acting as one ('ionizing radiation', 'fixed costs')."""
+    return tok.pos == ADJ or (tok.tag_ in ("VBG", "VBN") and tok.dep_ == "amod")
 
 
 class ConceptCandidates(TypedDict):
@@ -39,6 +68,9 @@ class ConceptCandidates(TypedDict):
     single_nouns: List[str]
     rake: List[str]
     prep_nouns: List[str]
+    entities: List[str]
+    propn_seq: List[str]
+    pred_adj: List[str]
     concepts_raw: List[str]      # unique surface forms across all extractors
     concepts_lemmas: List[str]   # unique lowercased lemma keys, aligned to concepts_raw
 
@@ -52,6 +84,9 @@ def _empty_candidates(text: str = "") -> ConceptCandidates:
         "single_nouns": [],
         "rake": [],
         "prep_nouns": [],
+        "entities": [],
+        "propn_seq": [],
+        "pred_adj": [],
         "concepts_raw": [],
         "concepts_lemmas": [],
     }
@@ -63,12 +98,12 @@ class _Candidate:
 
     extractor: str
     tokens: Tuple[Token, ...]
-    possessive: Tuple[bool, ...]
+    possessive: Tuple[str, ...]   # attached possessive text per token ('' if none)
     form: str = "contiguous"
 
     @property
     def surface(self) -> str:
-        return " ".join(t.text + ("'s" if p else "") for t, p in zip(self.tokens, self.possessive))
+        return " ".join(t.text + p for t, p in zip(self.tokens, self.possessive))
 
     @property
     def lemma(self) -> str:
@@ -92,11 +127,11 @@ class _Candidate:
 def _cand(
     extractor: str,
     tokens: Sequence[Token],
-    possessive: Optional[Sequence[bool]] = None,
+    possessive: Optional[Sequence[str]] = None,
     form: str = "contiguous",
 ) -> _Candidate:
     toks = tuple(tokens)
-    poss = tuple(possessive) if possessive is not None else (False,) * len(toks)
+    poss = tuple(possessive) if possessive is not None else ("",) * len(toks)
     return _Candidate(extractor=extractor, tokens=toks, possessive=poss, form=form)
 
 
@@ -134,7 +169,7 @@ class GetConceptCandidates:
         return [
             _cand("adj_noun", (doc[i], doc[i + 1]))
             for i in range(len(doc) - 1)
-            if doc[i].pos == ADJ and doc[i + 1].pos == NOUN
+            if _is_modifier(doc[i]) and doc[i + 1].pos == NOUN
         ]
 
     def _coord_adj_noun(self, doc: Doc) -> List[_Candidate]:
@@ -201,7 +236,7 @@ class GetConceptCandidates:
         boundary = {VERB, ADP, AUX, SCONJ, PUNCT}
         out: List[_Candidate] = []
         cur_tokens: List[Token] = []
-        cur_possess: List[bool] = []
+        cur_possess: List[str] = []
 
         def flush() -> None:
             if cur_tokens and (
@@ -213,14 +248,14 @@ class GetConceptCandidates:
             cur_possess.clear()
 
         for tok in doc:
-            if tok.text == "'s" and cur_tokens:
-                cur_possess[-1] = True
+            if _is_possessive(tok) and cur_tokens:
+                cur_possess[-1] = tok.text
                 continue
             if tok.is_stop or tok.pos in boundary:
                 flush()
             else:
                 cur_tokens.append(tok)
-                cur_possess.append(False)
+                cur_possess.append("")
         flush()
         return out
 
@@ -253,10 +288,114 @@ class GetConceptCandidates:
                 out.append(_cand("prep_nouns", phrase))
                 if bridges == 1:
                     out.append(_cand("prep_nouns", phrase[2:] + [phrase[0]], form="inverted"))
+                # Leading modifiers: "second law of thermodynamics"
+                lead = i
+                while lead > 0 and _is_modifier(doc[lead - 1]):
+                    lead -= 1
+                if lead < i:
+                    out.append(_cand("prep_nouns", list(doc[lead:i]) + phrase))
             i += 1
         return out
 
+    def _entities(self, doc: Doc) -> List[_Candidate]:
+        """spaCy NER spans of concept-bearing types, minus leading determiners."""
+        out = []
+        for ent in doc.ents:
+            if ent.label_ not in ENTITY_LABELS:
+                continue
+            toks = [t for t in ent if not (t.i == ent.start and t.pos_ == "DET")]
+            while toks and (toks[-1].is_punct or _is_possessive(toks[-1])):
+                toks.pop()
+            if toks and not all(t.is_stop for t in toks) and sum(len(t.text) for t in toks) > 1:
+                out.append(_cand("entities", toks))
+        return out
+
+    def _propn_seq(self, doc: Doc) -> List[_Candidate]:
+        """
+        Maximal runs of proper nouns, allowing of/&/for/in between them and an
+        attached possessive: 'University of Florida', "Ben & Jerry's".
+        Kept when the run has at least two proper nouns.
+        """
+        out, n, i = [], len(doc), 0
+        while i < n:
+            if doc[i].pos != PROPN:
+                i += 1
+                continue
+            toks, poss, j = [doc[i]], [""], i + 1
+            while j < n:
+                if _is_possessive(doc[j]):
+                    poss[-1] = doc[j].text
+                    j += 1
+                    break
+                if doc[j].pos == PROPN:
+                    toks.append(doc[j]); poss.append(""); j += 1
+                elif (doc[j].text.lower() in PROPN_CONNECTORS and j + 1 < n
+                      and doc[j + 1].pos == PROPN):
+                    toks.extend([doc[j], doc[j + 1]]); poss.extend(["", ""]); j += 2
+                else:
+                    break
+            if sum(t.pos == PROPN for t in toks) >= 2:
+                out.append(_cand("propn_seq", toks, poss))
+            i = j
+        return out
+
+    def _pred_adj(self, doc: Doc) -> List[_Candidate]:
+        """Predicative adjectives as single-word terms: 'AgCl is insoluble'."""
+        return [
+            _cand("pred_adj", (t,))
+            for t in doc
+            if t.pos == ADJ and t.dep_ in ("acomp", "oprd") and not t.is_stop
+            and len(t.text) > 3 and t.is_alpha
+        ]
+
+    # ------------------------------------------------------------------ #
+    #  Tokenization repair                                                 #
+    # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def _prepare(doc: Doc) -> Doc:
+        """
+        Merge intra-word hyphenated compounds into one token so extractors see
+        'acid-base', 'half-life', 'Coca-Cola', 'purpose-driven' as units.
+        The merged token takes NOUN/PROPN from its last part, otherwise ADJ.
+        Idempotent; mutates and returns the Doc.
+        """
+        if doc.user_data.get("fkg_prepared"):
+            return doc
+        spans, n, i = [], len(doc), 0
+
+        def joinable(k: int) -> bool:
+            return (
+                k + 2 < n
+                and doc[k + 1].text in HYPHENS
+                and not doc[k].whitespace_ and not doc[k + 1].whitespace_
+                and not doc[k].is_punct and not doc[k + 2].is_punct
+                and not doc[k + 2].is_space
+            )
+
+        while i < n:
+            k = i
+            while joinable(k):
+                k += 2
+            if k > i:
+                spans.append((i, k + 1))
+                i = k + 1
+            else:
+                i += 1
+
+        if spans:
+            with doc.retokenize() as retok:
+                for start, end in spans:
+                    span, last = doc[start:end], doc[end - 1]
+                    pos = last.pos_ if last.pos_ in ("NOUN", "PROPN") else "ADJ"
+                    tag = {"NOUN": "NN", "PROPN": "NNP"}.get(pos, "JJ")
+                    lemma = "".join(t.text for t in span[:-1]).lower() + last.lemma_.lower()
+                    retok.merge(span, attrs={"POS": pos, "TAG": tag, "LEMMA": lemma})
+        doc.user_data["fkg_prepared"] = True
+        return doc
+
     def _all_candidates(self, doc: Doc) -> Dict[str, List[_Candidate]]:
+        doc = self._prepare(doc)
         return {
             "noun_noun": self._noun_noun(doc),
             "adj_noun": self._adj_noun(doc),
@@ -264,6 +403,9 @@ class GetConceptCandidates:
             "single_nouns": self._single_nouns(doc),
             "rake": self._rake(doc),
             "prep_nouns": self._prep_nouns(doc),
+            "entities": self._entities(doc),
+            "propn_seq": self._propn_seq(doc),
+            "pred_adj": self._pred_adj(doc),
         }
 
     # ------------------------------------------------------------------ #
@@ -271,22 +413,28 @@ class GetConceptCandidates:
     # ------------------------------------------------------------------ #
 
     def noun_noun_pairs_from_doc(self, doc) -> List[str]:
+        self._prepare(doc)
         return [c.surface for c in self._noun_noun(doc)]
 
     def adjective_noun_pairs_from_doc(self, doc) -> List[str]:
+        self._prepare(doc)
         return [c.surface for c in self._adj_noun(doc)]
 
     def coord_adj_noun_pairs_from_doc(self, doc) -> List[str]:
+        self._prepare(doc)
         return [c.surface for c in self._coord_adj_noun(doc)]
 
     def single_nouns_from_doc(self, doc, include_propn: bool = True, lowercase: bool = False) -> List[str]:
+        self._prepare(doc)
         out = [c.surface for c in self._single_nouns(doc, include_propn=include_propn)]
         return [s.lower() for s in out] if lowercase else out
 
     def rake_candidates_from_doc(self, doc) -> List[str]:
+        self._prepare(doc)
         return [c.surface for c in self._rake(doc)]
 
     def prepositional_noun_phrases_from_doc(self, doc) -> List[str]:
+        self._prepare(doc)
         return [c.surface for c in self._prep_nouns(doc)]
 
     # ------------------------------------------------------------------ #
