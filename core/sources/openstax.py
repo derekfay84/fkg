@@ -20,6 +20,7 @@ Options (from SourceRef.options):
     collection         book slug, e.g. "biology-2e"  (required)
     include_exercises  include paragraphs inside exercise/problem/solution (default False)
     include_glossary   also emit one segment per glossary definition, kind="glossary" (default False)
+    include_matter     include modules outside any chapter: preface, appendices (default False)
 """
 
 from __future__ import annotations
@@ -179,6 +180,7 @@ def iter_book_segments(
     source_id: str,
     include_exercises: bool = False,
     include_glossary: bool = False,
+    include_matter: bool = False,
 ) -> Iterator[Segment]:
     repo = Path(repo)
     coll_path = repo / "collections" / f"{collection}.collection.xml"
@@ -187,6 +189,8 @@ def iter_book_segments(
     book = read_collection(coll_path)
 
     for ref in book.modules:
+        if not ref.chapter and not include_matter:
+            continue  # preface / appendices sit at the collection root
         mod_path = repo / "modules" / ref.module_id / "index.cnxml"
         if not mod_path.exists():
             continue

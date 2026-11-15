@@ -43,6 +43,7 @@ def _openstax(domain: Domain, src: SourceRef) -> Iterator[Segment]:
         Path(expand_uri(src.uri)), collection, domain.id, src.id,
         include_exercises=bool(opts.pop("include_exercises", False)),
         include_glossary=bool(opts.pop("include_glossary", False)),
+        include_matter=bool(opts.pop("include_matter", False)),
     )
 
 
